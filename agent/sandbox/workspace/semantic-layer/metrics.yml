@@ -1,0 +1,59 @@
+# Canonical Bundesliga metrics (2025/26)
+# Use these definitions for consistent aggregations in SQL and charts.
+
+metrics:
+  - id: squad_market_value
+    label: Squad Market Value
+    description: Sum of all player market_value_eur for a club, in euros.
+    formula: "SUM(players.market_value_eur) GROUP BY club_id — or use clubs.squad_market_value_eur"
+    unit: eur
+    objective: maximize
+    sql_hint: "SELECT name, squad_market_value_eur FROM clubs ORDER BY squad_market_value_eur DESC"
+
+  - id: avg_squad_age
+    label: Average Squad Age
+    description: Mean age of players in a squad during 2025/26.
+    formula: "AVG(players.age) GROUP BY club_id — or use clubs.average_age"
+    unit: years
+    objective: contextual
+    sql_hint: "SELECT name, average_age FROM clubs ORDER BY average_age"
+
+  - id: goal_contributions
+    label: Goal Contributions
+    description: Goals plus assists — primary attacking output metric.
+    formula: "goals + assists"
+    unit: count
+    objective: maximize
+    sql_hint: "SELECT name, goals + assists AS contributions FROM players WHERE position_group != 'Goalkeeper' ORDER BY contributions DESC"
+
+  - id: foreigners_share
+    label: Foreigners Share
+    description: Non-German players as a share of squad size.
+    formula: "foreigners / squad_size — or COUNT(*) FILTER (WHERE nationality != 'DE') / COUNT(*)"
+    unit: percent
+    objective: contextual
+    sql_hint: "SELECT name, foreigners, squad_size, ROUND(100.0 * foreigners / squad_size, 1) AS pct FROM clubs"
+
+  - id: contract_years_remaining
+    label: Contract Years Remaining
+    description: Years until contract expiry (contract_until - current year).
+    formula: "contract_until - 2026"
+    unit: years
+    objective: minimize_for_expiry_risk
+    sql_hint: "SELECT name, contract_until FROM players WHERE contract_until <= 2026 ORDER BY market_value_eur DESC"
+
+  - id: value_per_goal
+    label: Value per Goal
+    description: Market value divided by goals scored — efficiency lens (use with caution for GKs/defenders).
+    formula: "market_value_eur / NULLIF(goals, 0)"
+    unit: eur_per_goal
+    objective: minimize
+    sql_hint: "SELECT name, market_value_eur, goals FROM players WHERE goals > 0 ORDER BY market_value_eur / goals"
+
+  - id: marquee_count
+    label: Marquee Players
+    description: Players with market_value_eur >= €30m (is_marquee = true).
+    formula: "COUNT(*) WHERE is_marquee = true"
+    unit: count
+    objective: maximize
+    sql_hint: "SELECT club_name, COUNT(*) FROM players WHERE is_marquee GROUP BY club_name ORDER BY count DESC"

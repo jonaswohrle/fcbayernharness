@@ -1,0 +1,125 @@
+# Bundesliga semantic catalog (2025/26)
+# Start here to discover entities. Full field detail lives in entities/*.yml.
+
+entities:
+  - name: clubs
+    grain: one row per Bundesliga club
+    table: public.clubs
+    description: |
+      All 18 Bundesliga clubs with squad aggregates — total market value, average age,
+      foreigners count, manager, stadium, plus Transfermarkt provenance when imported.
+    sample_questions:
+      - Which club has the highest squad market value?
+      - Compare Bayern and Dortmund by squad value and average age.
+      - How many foreigners does each club have?
+    use_for:
+      - Club identity, stadium, manager lookups.
+      - Squad-value rankings and club comparisons.
+      - Joining players to their club aggregates.
+    do_not_use_for:
+      - Individual player stats (use players entity).
+      - Transfer rumors (use transfer_rumors).
+    join_hints:
+      - "players.club_id -> clubs.id"
+    dimensions:
+      - id
+      - name
+      - short_name
+      - city
+      - stadium
+      - manager
+      - captain
+    measures:
+      - squad_market_value_eur
+      - average_age
+      - foreigners
+      - squad_size
+
+  - name: players
+    grain: one row per player in a Bundesliga squad
+    table: public.players
+    description: |
+      All 502 players — the primary entity. Market values, contracts, positions,
+      nationality, optional stats, and Transfermarkt source URLs/provenance.
+    sample_questions:
+      - Who are the 10 most valuable U21 players?
+      - Top scorers this season?
+      - Which players have contracts expiring in 2026?
+      - Scout report for Florian Wirtz.
+    use_for:
+      - Player lookups, scouting, value rankings, stat leaders.
+      - Filtering by age, position, nationality, contract year.
+      - Joining to clubs and transfer rumors.
+    do_not_use_for:
+      - Club-level aggregates without GROUP BY (use clubs or aggregate in SQL).
+    join_hints:
+      - "players.club_id -> clubs.id"
+      - "transfer_rumors.player_id -> players.id"
+    dimensions:
+      - id
+      - name
+      - club_id
+      - club_name
+      - position
+      - position_group
+      - nationality_name
+      - is_marquee
+      - is_captain
+    measures:
+      - market_value_eur
+      - age
+      - appearances
+      - goals
+      - assists
+
+  - name: transfer_rumors
+    grain: one row per transfer rumor or contract-extension report
+    table: public.transfer_rumors
+    description: |
+      55 transfer rumors with linked clubs, fee estimates, probability/status when
+      available, and source attribution. Transfermarkt-imported rows carry source_url,
+      transfermarkt_url, scraped_at, and raw_transfermarkt provenance.
+    sample_questions:
+      - Which players are most likely to leave this window?
+      - Latest rumors about Florian Wirtz?
+      - Highest-probability transfers to foreign clubs?
+    use_for:
+      - Transfer-market questions, rumor boards, fee estimates.
+    do_not_use_for:
+      - Confirmed transfers (this is rumor data only).
+    join_hints:
+      - "transfer_rumors.player_id -> players.id"
+      - "transfer_rumors.current_club_id -> clubs.id"
+    dimensions:
+      - player_name
+      - current_club
+      - linked_club
+      - type
+      - status
+      - source
+    measures:
+      - fee_estimate_eur
+      - probability_pct
+
+  - name: news
+    grain: one row per news headline
+    table: public.news
+    description: |
+      63 news items — match results, transfers, injuries, contract updates, market-value changes.
+    sample_questions:
+      - Latest transfer news?
+      - Recent match results?
+      - Injury updates for a club?
+    use_for:
+      - Headlines, recent events, news feeds by category or club.
+    do_not_use_for:
+      - Detailed stats (use players).
+    join_hints:
+      - "news.club_id -> clubs.id"
+      - "news.player_id -> players.id"
+    dimensions:
+      - category
+      - headline
+      - source
+      - date
+    measures: []

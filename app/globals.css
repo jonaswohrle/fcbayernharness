@@ -1,0 +1,370 @@
+@import "tailwindcss";
+@source "../node_modules/streamdown/dist/*.js";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Transfermarkt brand palette exposed as Tailwind color utilities */
+  --color-tm-navy: var(--tm-navy);
+  --color-tm-navy-2: var(--tm-navy-2);
+  --color-tm-blue: var(--tm-blue);
+  --color-tm-blue-bright: var(--tm-blue-bright);
+  --color-tm-link: var(--tm-link);
+  --color-tm-red: var(--tm-red);
+  --color-tm-body-bg: var(--tm-body-bg);
+  --color-tm-box-bg: var(--tm-box-bg);
+  --color-tm-strip-bg: var(--tm-strip-bg);
+  --color-tm-table-header: var(--tm-table-header);
+  --color-tm-table-header-bg: var(--tm-table-header-bg);
+  --color-tm-row-alt: var(--tm-row-alt);
+  --color-tm-row-hover: var(--tm-row-hover);
+  --color-tm-border: var(--tm-border);
+  --color-tm-cell-border: var(--tm-cell-border);
+  --color-tm-text: var(--tm-text);
+  --color-tm-text-muted: var(--tm-text-muted);
+  --color-tm-position: var(--tm-position);
+  --color-tm-value-up: var(--tm-value-up);
+  --color-tm-value-down: var(--tm-value-down);
+  --color-tm-accent-soft: var(--tm-accent-soft);
+  --color-tm-accent-soft-2: var(--tm-accent-soft-2);
+  --color-tm-navy-soft: var(--tm-navy-soft);
+  --color-tm-amber: var(--tm-amber);
+
+  /* Radius scale — gentle rounding on interactive controls (buttons, inputs,
+     popovers, badges). Data tables and large content panels stay crisp by
+     applying `rounded-none` explicitly. */
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+
+  --font-sans: var(--font-source-sans), system-ui, -apple-system, "Segoe UI", Roboto, Arial,
+    sans-serif;
+  --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, monospace;
+}
+
+:root {
+  color-scheme: light;
+
+  /* ----------------------------------------------------------------------- */
+  /* Transfermarkt brand tokens (tuned for WCAG AA contrast)                 */
+  /* ----------------------------------------------------------------------- */
+  --tm-navy: #00193f; /* main nav bar background, primary brand anchor */
+  --tm-navy-2: #051e52; /* darker navy, breadcrumb bar */
+
+  /* Action blue — used wherever WHITE text sits on a blue fill (buttons,
+     value boxes, active toggles, badges). Chosen so white text clears 4.5:1
+     (~4.9:1) for AA on normal text. */
+  --tm-blue: #1f72c4;
+  /* Bright accent — reserved for colored lines/highlights on the navy bar and
+     focus rings (no text sits directly on it). */
+  --tm-blue-bright: #5ca6ff;
+
+  --tm-link: #1a6699; /* link blue / market values on white (≈5:1 on white) */
+  --tm-red: #d20515; /* logo / alerts */
+
+  --tm-body-bg: #ebebeb; /* page background — softer, more refined than flat #ccc */
+  --tm-strip-bg: #ffffff; /* white top header strip (logo sits on white) */
+  --tm-box-bg: #ffffff; /* content boxes */
+  --tm-table-header-bg: #f0f0f0; /* light table header / subtle fill */
+  --tm-table-header: #00193f; /* navy header variant */
+  --tm-row-alt: #f5f5f5; /* zebra alt row */
+  --tm-row-hover: #eef4fb; /* subtle blue-tinted hover */
+  --tm-border: #d7d9dc; /* surface separators (≈1.45:1 on white, decorative) */
+  --tm-cell-border: #e4e6e8; /* table cell borders */
+
+  --tm-text: #2b2b2b; /* body text on white (≈13.5:1) */
+  --tm-text-muted: #5b5d60; /* secondary text on white (≈6.7:1) */
+  --tm-text-on-navy: #ffffff;
+
+  --tm-position: #3f6f8f; /* position badge — white text clears AA */
+  --tm-value-up: #1c7d1c;
+  --tm-value-down: #d4000a;
+
+  /* ----------------------------------------------------------------------- */
+  /* Added surface / motion / elevation tokens (additive — no renames).      */
+  /* Tune values here; existing --tm-* names are referenced by deck/harness/ */
+  /* editorial and MUST NOT be renamed.                                      */
+  /* ----------------------------------------------------------------------- */
+
+  /* Soft, low-chroma tints for resting/active states (sit under text, never
+     carry text directly — they pair with --tm-text for AA). */
+  --tm-accent-soft: #eaf2fb; /* blue-tinted hover/active wash */
+  --tm-accent-soft-2: #dbe9f8; /* slightly deeper blue wash for pressed/active */
+  --tm-navy-soft: #f2f5fa; /* navy-tinted neutral surface */
+  --tm-amber: #b25e00; /* "working"/in-progress accent (AA on white ≈4.7:1) */
+
+  /* Skeleton loading shimmer. */
+  --tm-skeleton-base: #e6e8eb;
+  --tm-skeleton-highlight: #f4f5f6;
+
+  /* Elevation — restrained, crisp shadows that suit a boxy data UI. */
+  --tm-shadow-xs: 0 1px 2px rgba(0, 25, 63, 0.06);
+  --tm-shadow-sm: 0 1px 3px rgba(0, 25, 63, 0.08), 0 1px 2px rgba(0, 25, 63, 0.04);
+  --tm-shadow-md: 0 4px 12px rgba(0, 25, 63, 0.1), 0 2px 4px rgba(0, 25, 63, 0.06);
+  --tm-shadow-lg: 0 12px 32px rgba(0, 25, 63, 0.16), 0 4px 8px rgba(0, 25, 63, 0.08);
+
+  /* Focus ring — single source of truth for keyboard focus. */
+  --tm-ring: var(--tm-blue-bright);
+
+  /* Motion — one easing + a small duration scale keep transitions coherent
+     and restrained across the app. */
+  --tm-ease: cubic-bezier(0.2, 0, 0, 1);
+  --tm-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --tm-duration-fast: 120ms;
+  --tm-duration-base: 200ms;
+  --tm-duration-slow: 320ms;
+
+  /* Default content radius (referenced by artifact-pane as var(--tm-radius)). */
+  --tm-radius: 0px;
+
+  /* ----------------------------------------------------------------------- */
+  /* shadcn token system mapped onto the Transfermarkt palette               */
+  /* ----------------------------------------------------------------------- */
+  --background: var(--tm-body-bg);
+  --foreground: var(--tm-text);
+  --card: var(--tm-box-bg);
+  --card-foreground: var(--tm-text);
+  --popover: var(--tm-box-bg);
+  --popover-foreground: var(--tm-text);
+  --primary: var(--tm-navy);
+  --primary-foreground: var(--tm-text-on-navy);
+  --secondary: var(--tm-box-bg);
+  --secondary-foreground: var(--tm-navy);
+  --muted: var(--tm-table-header-bg);
+  --muted-foreground: var(--tm-text-muted);
+  --accent: var(--tm-blue);
+  --accent-foreground: #ffffff;
+  --destructive: var(--tm-red);
+  --border: var(--tm-border);
+  --input: var(--tm-border);
+  --ring: var(--tm-blue-bright);
+  --radius: 0.25rem; /* 4px — gentle rounding for interactive controls */
+}
+
+/* Transfermarkt is a light UI — keep the navy header as the brand anchor and
+   do not flip to a dark palette under prefers-color-scheme: dark. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: light;
+  }
+}
+
+* {
+  border-color: var(--border);
+}
+
+html {
+  height: 100%;
+}
+
+body {
+  min-height: 100%;
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 13px; /* base body text — dense but readable */
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+/* Consistent typographic rhythm for headings rendered outside prose blocks. */
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
+/* Selection picks up the brand accent rather than the OS default. */
+::selection {
+  background: var(--tm-accent-soft-2);
+  color: var(--tm-navy);
+}
+
+/* A single, consistent keyboard-focus treatment everywhere. Pointer clicks do
+   not trigger it (focus-visible), so the UI stays calm for mouse users while
+   remaining fully keyboard-accessible (WCAG 2.4.7). */
+:focus-visible {
+  outline: 2px solid var(--tm-ring);
+  outline-offset: 1px;
+}
+
+/* Slim, unobtrusive scrollbars that match the surface. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--tm-border) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--tm-border) 80%, var(--tm-text-muted));
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--tm-text-muted);
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Market-value trend helpers */
+.tm-value-up {
+  color: var(--tm-value-up);
+}
+
+.tm-value-down {
+  color: var(--tm-value-down);
+}
+
+.tm-link {
+  color: var(--tm-link);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Motion + loading primitives                                               */
+/*                                                                           */
+/* Restrained, purposeful motion only. Everything below is disabled under    */
+/* prefers-reduced-motion so the UI degrades to instant, legible states.     */
+/* ------------------------------------------------------------------------- */
+
+@keyframes tm-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tm-fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tm-skeleton-sheen {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes tm-indeterminate {
+  0% {
+    transform: translateX(-100%) scaleX(0.4);
+  }
+  50% {
+    transform: translateX(0%) scaleX(0.6);
+  }
+  100% {
+    transform: translateX(100%) scaleX(0.4);
+  }
+}
+
+@keyframes tm-pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes tm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Entrance helpers — content that "lands" (e.g. a dashboard) eases in. */
+.tm-fade-in {
+  animation: tm-fade-in var(--tm-duration-base) var(--tm-ease) both;
+}
+.tm-fade-in-up {
+  animation: tm-fade-in-up var(--tm-duration-slow) var(--tm-ease-out) both;
+}
+
+/* Skeleton block — soft sheen sweep over a neutral base. */
+.tm-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    90deg,
+    var(--tm-skeleton-base) 25%,
+    var(--tm-skeleton-highlight) 50%,
+    var(--tm-skeleton-base) 75%
+  );
+  background-size: 200% 100%;
+  animation: tm-skeleton-sheen 1.4s linear infinite;
+}
+
+/* Indeterminate progress bar fill (the thin line under a "working" header). */
+.tm-indeterminate-bar {
+  position: relative;
+  overflow: hidden;
+}
+.tm-indeterminate-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--tm-blue);
+  transform-origin: left center;
+  animation: tm-indeterminate 1.5s var(--tm-ease) infinite;
+}
+
+.tm-pulse-soft {
+  animation: tm-pulse-soft 1.6s var(--tm-ease) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .tm-skeleton {
+    background: var(--tm-skeleton-base);
+  }
+}

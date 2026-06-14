@@ -1,0 +1,159 @@
+/*
+ * Infrastructure-scoped visual primitives — LIGHT.
+ *
+ * The /infrastructure route lives inside the normal Transfermarkt app shell and
+ * uses the global `--tm-*` light tokens. This file only adds *animation* and a
+ * few decorative helpers for the bespoke infrastructure diagrams — it introduces
+ * no new palette. Everything is scoped under `.ix` so it can never leak into the
+ * rest of the product. All motion is keyframe-based, so the global
+ * `prefers-reduced-motion` reset in globals.css disables it automatically.
+ */
+
+.ix {
+  --ix-accent: var(--tm-blue);
+}
+
+/* Faint dot-grid texture for hero / feature backdrops (light). */
+.ix-grid {
+  background-image: radial-gradient(var(--tm-border) 1px, transparent 1px);
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(120% 80% at 50% 0%, #000 35%, transparent 80%);
+  mask-image: radial-gradient(120% 80% at 50% 0%, #000 35%, transparent 80%);
+}
+
+/* Entrance helper (stagger via inline animation-delay). */
+@keyframes ix-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.ix-rise {
+  animation: ix-rise 0.55s var(--tm-ease-out) both;
+}
+
+/* Flowing connector — animated dash travelling along an SVG path. */
+@keyframes ix-dash {
+  to {
+    stroke-dashoffset: -32;
+  }
+}
+.ix-flow {
+  stroke-dasharray: 3 7;
+  animation: ix-dash 1.1s linear infinite;
+}
+
+/* A packet riding a connector path (offset-path set inline). */
+@keyframes ix-travel {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+.ix-travel {
+  animation: ix-travel 2.6s var(--tm-ease) infinite;
+}
+
+/* Edge PoP pulse — radar ring expanding from a point of presence. */
+@keyframes ix-ping {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+.ix-ping {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ix-ping 2.8s var(--tm-ease) infinite;
+}
+
+/* Soft blinking status dot (live / running). */
+@keyframes ix-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+.ix-blink {
+  animation: ix-blink 1.5s var(--tm-ease) infinite;
+}
+
+/* Build/throughput bars rising (DX + build-time visual). */
+@keyframes ix-bar {
+  from {
+    transform: scaleY(0.05);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.ix-bar {
+  transform-origin: bottom;
+  animation: ix-bar 1.1s var(--tm-ease-out) both;
+}
+
+/* Security scan ring around the shield. */
+@keyframes ix-scan {
+  0% {
+    transform: scale(0.82);
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+}
+.ix-scan {
+  border: 2px solid var(--tm-blue);
+  animation: ix-scan 2.4s var(--tm-ease) infinite;
+}
+
+/* Self-driving loop — a marker orbiting the closed code↔production loop. */
+@keyframes ix-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ix-orbit {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ix-orbit 9s linear infinite;
+}
+
+/* Streaming token / dot drifting along x (gateway-style). */
+@keyframes ix-stream {
+  0% {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  20%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+.ix-stream {
+  animation: ix-stream 2.2s var(--tm-ease) infinite;
+}

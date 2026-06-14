@@ -1,0 +1,57 @@
+name: transfer_rumors
+type: fact_table
+table: public.transfer_rumors
+grain: one row per rumor (55 rows)
+description: Transfer and contract-extension rumors with fees/probability when available and source provenance.
+use_for:
+  - Transfer-market analysis, rumor boards, likely departures.
+do_not_use_for:
+  - Confirmed deals or official announcements.
+sample_questions:
+  - Most likely departures?
+  - Rumors about a specific player?
+joins:
+  - target_entity: players
+    relationship: many_to_one
+    join_columns:
+      from: player_id
+      to: id
+dimensions:
+  - name: player_name
+    sql: player_name
+    type: string
+  - name: current_club
+    sql: current_club
+    type: string
+  - name: linked_club
+    sql: linked_club
+    type: string
+  - name: type
+    sql: type
+    type: string
+    description: transfer | loan | contract_extension
+  - name: status
+    sql: status
+    type: string
+    profile:
+      sample_values:
+        - concrete
+        - speculative
+        - advanced
+  - name: data_source
+    sql: data_source
+    type: string
+    description: synthetic or transfermarkt
+  - name: source_url
+    sql: source_url
+    type: string
+    description: Transfermarkt listing URL or other source page
+measures:
+  - name: fee_estimate_eur
+    sql: fee_estimate_eur
+    type: sum
+    description: Estimated fee in euros (0 for extensions)
+  - name: probability_pct
+    sql: probability_pct
+    type: avg
+    description: Likelihood 0-100

@@ -1,0 +1,33 @@
+name: news
+type: fact_table
+table: public.news
+grain: one row per headline (63 rows)
+description: News feed — matches, transfers, injuries, contracts, market-value updates.
+use_for:
+  - Recent headlines by club, player, or category.
+do_not_use_for:
+  - Detailed statistics.
+sample_questions:
+  - Latest transfer news?
+  - Match results for a club?
+dimensions:
+  - name: category
+    sql: category
+    type: string
+    profile:
+      sample_values:
+        - contract
+        - injury
+        - market_value
+        - match
+        - transfer
+  - name: headline
+    sql: headline
+    type: string
+  - name: date
+    sql: date
+    type: date
+  - name: source
+    sql: source
+    type: string
+measures: []

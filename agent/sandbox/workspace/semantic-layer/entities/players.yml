@@ -1,0 +1,110 @@
+name: players
+type: fact_table
+table: public.players
+grain: one row per player (502 rows)
+description: |
+  Primary fact table — every player with market value, contract, position, nationality,
+  optional stats, and Transfermarkt profile/source fields when imported.
+use_for:
+  - Scouting, rankings, filters, stat leaders, contract tracking.
+do_not_use_for:
+  - Rumor probability (use transfer_rumors).
+sample_questions:
+  - Top 10 most valuable players?
+  - Best U21 talents?
+  - Top scorers?
+joins:
+  - target_entity: clubs
+    relationship: many_to_one
+    join_columns:
+      from: club_id
+      to: id
+  - target_entity: transfer_rumors
+    relationship: one_to_many
+    join_columns:
+      from: id
+      to: player_id
+dimensions:
+  - name: id
+    sql: id
+    type: string
+    description: "<club-id>__<name-slug>"
+  - name: name
+    sql: name
+    type: string
+    description: Player full name
+  - name: club_name
+    sql: club_name
+    type: string
+    description: Denormalized club name
+  - name: position
+    sql: position
+    type: string
+    description: Detailed position (Centre-Forward, Left-Back, etc.)
+  - name: position_group
+    sql: position_group
+    type: string
+    description: Goalkeeper | Defender | Midfield | Attack
+    profile:
+      sample_values:
+        - Attack
+        - Defender
+        - Goalkeeper
+        - Midfield
+  - name: nationality_name
+    sql: nationality_name
+    type: string
+    description: Country name
+    profile:
+      sample_values:
+        - Algeria
+        - Argentina
+        - Australia
+        - Austria
+        - Belgium
+        - "Bosnia & Herzegovina"
+        - Brazil
+        - "Burkina Faso"
+  - name: is_marquee
+    sql: is_marquee
+    type: boolean
+    description: true when market_value_eur >= 30m
+  - name: is_captain
+    sql: is_captain
+    type: boolean
+    description: Club captain flag
+  - name: data_source
+    sql: data_source
+    type: string
+    description: synthetic or transfermarkt
+  - name: transfermarkt_url
+    sql: transfermarkt_url
+    type: string
+    description: Transfermarkt player profile URL when imported
+measures:
+  - name: market_value_eur
+    sql: market_value_eur
+    type: sum
+    description: Current market value in euros
+    profile:
+      min: 400000
+      max: 140000000
+  - name: age
+    sql: age
+    type: avg
+    description: Age during 2025/26
+    profile:
+      min: 17
+      max: 39
+  - name: goals
+    sql: goals
+    type: sum
+    description: League goals (mid-season)
+  - name: assists
+    sql: assists
+    type: sum
+    description: League assists (mid-season)
+  - name: appearances
+    sql: appearances
+    type: sum
+    description: League appearances (mid-season)

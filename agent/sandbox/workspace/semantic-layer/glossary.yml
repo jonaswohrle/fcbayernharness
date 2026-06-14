@@ -1,0 +1,54 @@
+# Football & data terminology (2025/26)
+
+terms:
+  market_value:
+    definition: |
+      Transfermarkt-style estimated transfer fee in euros (market_value_eur column).
+      Not a guaranteed sale price — a consensus estimate for demo purposes.
+    related: [players.market_value_eur, metrics.squad_market_value]
+
+  marquee:
+    definition: |
+      A player with market_value_eur >= €30,000,000 (is_marquee = true).
+      Typically the squad's star assets and transfer-rumor subjects.
+    related: [players.is_marquee]
+
+  position_group:
+    definition: |
+      Rolled-up position: Goalkeeper, Defender, Midfield, Attack.
+      Use position_group for squad-shape questions; use position for detailed role.
+    values: ["Attack","Defender","Goalkeeper","Midfield"]
+
+  u21:
+    definition: |
+      Player aged 21 or under during the 2025/26 season (age <= 21).
+    sql: "WHERE age <= 21"
+
+  expiring_contract:
+    definition: |
+      Contract expiring at end of June in the given year (contract_until column).
+      "Expiring soon" usually means contract_until <= 2026 for this snapshot.
+    sql: "WHERE contract_until <= 2026"
+
+  foreigners:
+    definition: |
+      Non-German nationality (nationality != 'DE'). clubs.foreigners is pre-aggregated;
+      for player-level use nationality column.
+    related: [clubs.foreigners, players.nationality]
+
+  mid_season_snapshot:
+    definition: |
+      Stats (appearances, goals, assists) reflect a mid-season snapshot (~matchday 21 of 34),
+      not final season totals.
+    related: [players.appearances, players.goals, players.assists]
+
+  rumour_status:
+    definition: |
+      Transfer rumor confidence tier: speculative (<40%), concrete (40-69%), advanced (>=70%).
+      Derived from probability_pct in transfer_rumors.
+    related: [transfer_rumors.status, transfer_rumors.probability_pct]
+
+  fee_estimate:
+    definition: |
+      Estimated transfer fee in euros (fee_estimate_eur). Zero for contract extensions.
+    related: [transfer_rumors.fee_estimate_eur]

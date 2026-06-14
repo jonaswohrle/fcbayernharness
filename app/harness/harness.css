@@ -1,0 +1,180 @@
+/*
+ * Harness-scoped visual primitives — LIGHT.
+ *
+ * The /harness route lives inside the normal Transfermarkt app shell and uses
+ * the global `--tm-*` light tokens. This file only adds *animation* and a few
+ * decorative helpers for the bespoke technology diagrams — it introduces no new
+ * palette. Everything is scoped under `.hx` so it can never leak into the rest
+ * of the product. All motion is keyframe-based, so the global
+ * `prefers-reduced-motion` reset in globals.css disables it automatically.
+ */
+
+.hx {
+  --hx-fan: var(--tm-blue);
+  --hx-scout: var(--tm-red);
+  --hx-internal: #1c7d1c;
+  --hx-future: var(--tm-text-muted);
+}
+
+/* Faint dot-grid texture for hero / feature backdrops (light). */
+.hx-grid {
+  background-image: radial-gradient(var(--tm-border) 1px, transparent 1px);
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(120% 80% at 50% 0%, #000 35%, transparent 80%);
+  mask-image: radial-gradient(120% 80% at 50% 0%, #000 35%, transparent 80%);
+}
+
+/* Flowing connector — animated dash travelling along an SVG path. */
+@keyframes hx-dash {
+  to {
+    stroke-dashoffset: -32;
+  }
+}
+.hx-flow {
+  stroke-dasharray: 3 7;
+  animation: hx-dash 1.1s linear infinite;
+}
+
+/* Soft pulsing ring behind the convergence hub. */
+@keyframes hx-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.16;
+  }
+}
+.hx-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hx-pulse 3.4s var(--tm-ease) infinite;
+}
+
+/* A travelling node that rides a connector into the hub (offset-path). */
+@keyframes hx-travel {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+
+/* Entrance helpers (stagger via inline animation-delay). */
+@keyframes hx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hx-rise {
+  animation: hx-rise 0.55s var(--tm-ease-out) both;
+}
+
+/* Looping model ↔ tools cycle marker (AI SDK card). */
+@keyframes hx-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+.hx-orbit {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hx-orbit 6s linear infinite;
+}
+
+/* Fluid-compute bars breathing down toward zero. */
+@keyframes hx-fluid {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  45% {
+    transform: scaleY(0.08);
+  }
+  70% {
+    transform: scaleY(0.45);
+  }
+}
+.hx-fluid-bar {
+  transform-origin: bottom;
+  animation: hx-fluid 3.6s var(--tm-ease) infinite;
+}
+
+/* Observability trace spans sweeping in. */
+@keyframes hx-trace {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.hx-trace-bar {
+  transform-origin: left;
+  animation: hx-trace 1.4s var(--tm-ease-out) both;
+}
+
+/* Gateway tokens streaming toward the single endpoint. */
+@keyframes hx-stream {
+  0% {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+.hx-stream {
+  animation: hx-stream 2.2s var(--tm-ease) infinite;
+}
+
+/* BotID — a radar-style ring pulsing outward around the shield. */
+@keyframes hx-scan {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.2);
+    opacity: 0;
+  }
+}
+.hx-scan {
+  border: 2px solid var(--tm-blue);
+  animation: hx-scan 2.4s var(--tm-ease) infinite;
+}
+
+/* A gently blinking status dot (live trace / running). */
+@keyframes hx-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.hx-blink {
+  animation: hx-blink 1.5s var(--tm-ease) infinite;
+}

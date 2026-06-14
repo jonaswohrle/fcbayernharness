@@ -1,0 +1,74 @@
+name: clubs
+type: dim_table
+table: public.clubs
+grain: one row per Bundesliga club (18 rows)
+description: |
+  Club dimension with pre-computed squad aggregates and Transfermarkt provenance fields.
+use_for:
+  - Club lookups, squad-value rankings, manager/stadium info.
+  - Joining player facts to club context.
+do_not_use_for:
+  - Player-level stats without joining players.
+sample_questions:
+  - Which clubs have the highest squad market value?
+  - Compare FC Bayern München and Bayer 04 Leverkusen.
+joins:
+  - target_entity: players
+    relationship: one_to_many
+    join_columns:
+      from: id
+      to: club_id
+dimensions:
+  - name: id
+    sql: id
+    type: string
+    description: URL slug primary key, e.g. bayern-munich
+    profile:
+      distinct_count: 18
+      sample_values:
+        - bayer-leverkusen
+        - bayern-munich
+        - borussia-dortmund
+        - borussia-monchengladbach
+        - eintracht-frankfurt
+  - name: name
+    sql: name
+    type: string
+    description: Full club name
+  - name: short_name
+    sql: short_name
+    type: string
+    description: Display abbreviation
+  - name: manager
+    sql: manager
+    type: string
+    description: Head coach for 2025/26
+  - name: captain
+    sql: captain
+    type: string
+    description: Club captain (player name)
+  - name: data_source
+    sql: data_source
+    type: string
+    description: synthetic or transfermarkt
+  - name: transfermarkt_url
+    sql: transfermarkt_url
+    type: string
+    description: Transfermarkt club page URL when imported
+measures:
+  - name: squad_market_value_eur
+    sql: squad_market_value_eur
+    type: sum
+    description: Total squad market value in euros
+  - name: average_age
+    sql: average_age
+    type: avg
+    description: Mean squad age
+  - name: foreigners
+    sql: foreigners
+    type: sum
+    description: Count of non-German players
+  - name: squad_size
+    sql: squad_size
+    type: count
+    description: Players in squad
