@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * The Library slide-over: lists every saved artifact (from GET /api/artifacts)
+ * and previews the selected one with ArtifactPane, with an Export to JSON action.
+ * Opening an item hands it back to the workspace so it lands in the main canvas.
+ */
 import { useCallback, useEffect, useState } from "react";
 import { X, Download, FileText, Newspaper, ListChecks, Mail } from "lucide-react";
 import { ArtifactPane } from "@/components/artifacts/artifact-pane";

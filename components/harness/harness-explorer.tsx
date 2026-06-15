@@ -1,5 +1,12 @@
 "use client";
 
+/**
+ * The interactive centerpiece of the /harness page: a self-driving "watch the
+ * harness work" demo that replays a scripted agent run (tool steps, timings,
+ * outputs) for the selected persona, with play/pause/restep controls. It is a
+ * choreographed visualization sourced from the harness registry, not a live
+ * agent call — so the explainer is deterministic and never hits the backend.
+ */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Play,

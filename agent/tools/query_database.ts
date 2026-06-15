@@ -1,3 +1,10 @@
+/**
+ * The agent's read-only window into the Bundesliga database. Safety is layered
+ * deliberately: this tool refuses to run without a configured DB, then
+ * `validateReadOnlySql` rejects anything that isn't a single SELECT/WITH, and
+ * `runReadOnlyQuery` still executes inside a `read only` transaction — so even a
+ * validator miss can't mutate data. Results come back JSON-safe for replay.
+ */
 import { defineTool } from "eve/tools";
 import { z } from "zod";
 import {

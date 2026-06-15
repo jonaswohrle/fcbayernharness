@@ -1,3 +1,12 @@
+/**
+ * Client-side mirror of the finalized-answer contract plus the display
+ * formatters the UI uses to render it. The schema here is intentionally the
+ * permissive *reader* twin of the agent's authoring schema in
+ * `agent/lib/reporting/final-answer-payload.ts`: the agent side enforces tight
+ * authoring limits, while this side parses whatever streamed back and fills
+ * defaults so the canvas/chat can render without null checks. Keep the two
+ * field sets in sync — they describe the same payload from both ends of the wire.
+ */
 import { z } from "zod";
 
 export const ChartCellValueSchema = z.union([z.string(), z.number(), z.boolean(), z.null()]);
@@ -79,6 +88,12 @@ export type SemanticRef = z.infer<typeof SemanticRefSchema>;
 export type InfraRef = z.infer<typeof InfraRefSchema>;
 export type AnswerCard = z.infer<typeof CardSchema>;
 
+/**
+ * Pull a final-answer payload out of a `finalize_answer` tool result. The tool
+ * wraps the payload as `{ ok: true, ...payload }`, but we also accept a bare
+ * payload so callers can pass either the tool output or an already-unwrapped
+ * object. Returns null when the shape doesn't validate.
+ */
 export function getFinalAnswer(output: unknown): FinalAnswerPayload | null {
   if (!output || typeof output !== "object") return null;
   const obj = output as Record<string, unknown>;

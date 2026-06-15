@@ -1,3 +1,5 @@
+// The self-driving-infrastructure chapter: the observe → detect → target → test
+// → ship → repeat loop that lets the platform tune and heal itself over time.
 import { Eye, Search, Crosshair, FlaskConical, GitPullRequest, ArrowRight, RefreshCw } from "lucide-react";
 import { Chapter, ThroughLine } from "@/components/infra/chapter";
 import { SoWhat } from "@/components/infra/shared";

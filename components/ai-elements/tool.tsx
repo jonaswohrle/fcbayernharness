@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * Presentational primitives for rendering a single tool call (header with state
+ * glyph, collapsible input/output). Adapted from the ai-elements toolkit; the
+ * football-specific addition is `summarizeToolOutput`, which turns a raw tool
+ * result into the one-line summary shown in the collapsed activity trail.
+ */
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";

@@ -1,5 +1,13 @@
 "use client";
 
+/**
+ * The chat thread list plus its persistence hook (`useChatThreads`). Threads
+ * live entirely in the browser (localStorage) — each remembers the Eve session
+ * id + continuation token so reopening one resumes the durable session. The
+ * bootstrap cache makes lazy state init run exactly once per page load, which
+ * also keeps server and first client render aligned (see the hydration gate in
+ * agent-chat.tsx).
+ */
 import { MessageSquarePlusIcon, PanelLeftIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";

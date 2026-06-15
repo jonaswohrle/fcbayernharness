@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * The right-hand canvas of the editorial detail split: the article reader with
+ * Read / Edit / Diff / History tabs, the publish bar, and the phase/status
+ * chrome. The editorial twin of the Ask page's canvas pane, themed for the desk.
+ */
 import { MaximizeIcon, MessageSquareIcon, MinimizeIcon, NewspaperIcon, XIcon } from "lucide-react";
 import { useCanvas } from "@/app/_components/canvas-context";
 import type { EditorialPhase } from "@/lib/editorial";

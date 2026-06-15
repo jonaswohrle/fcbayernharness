@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * Toggle between the two answer modes. "Customer" renders clean, fan-facing
+ * answers; "Demo" additionally surfaces the provenance panel (semantic refs,
+ * infra pipeline, executed SQL) so a viewer can see how the agent worked. The
+ * mode is forwarded to the agent via `clientContext` and read by the demo views.
+ */
 import { cn } from "@/lib/utils";
 
 export type AnswerMode = "customer" | "demo";

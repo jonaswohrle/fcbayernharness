@@ -1,3 +1,10 @@
+/**
+ * The mandatory final step of every agent turn: hand the user-facing answer to
+ * the UI as one structured payload (prose + charts + table + cards + optional
+ * demo provenance). The UI keys all of its rich rendering off this single tool
+ * call, so a turn that never reaches `finalize_answer` shows up as raw tool JSON
+ * — see the thinking-disabled note in `agent.ts` for why that used to happen.
+ */
 import { defineTool } from "eve/tools";
 import { z } from "zod";
 import {

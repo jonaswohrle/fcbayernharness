@@ -1,3 +1,8 @@
+// One-off migration runner for the editorial v2 schema bump
+// (20260614000002_editorial_v2.sql): adds article revision tracking and the
+// rumor `drafted_at` marker. Applies the SQL, then prints the new columns/tables
+// as a sanity check. Kept as a standalone script because it predates a formal
+// migration runner; safe to re-run since the migration is idempotent.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";

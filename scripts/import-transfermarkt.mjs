@@ -69,10 +69,12 @@ const snapshot = JSON.parse(readFileSync(file, "utf8"));
 const clubs = Array.isArray(snapshot.clubs) ? snapshot.clubs : [];
 const players = Array.isArray(snapshot.players) ? snapshot.players : [];
 const rumors = Array.isArray(snapshot.rumors) ? snapshot.rumors : [];
+const transfers = Array.isArray(snapshot.transfers) ? snapshot.transfers : [];
 const news = Array.isArray(snapshot.news) ? snapshot.news : [];
 
+const profilePages = snapshot.meta?.counts?.profile_pages ?? 0;
 console.log(
-  `Snapshot counts: clubs=${clubs.length} players=${players.length} rumors=${rumors.length} news=${news.length}`,
+  `Snapshot counts: clubs=${clubs.length} players=${players.length} rumors=${rumors.length} transfers=${transfers.length} news=${news.length} profiles=${profilePages}`,
 );
 
 if (toBool(args["dry-run"])) {
@@ -101,6 +103,7 @@ async function applyMigrations() {
   const files = [
     "20260613000001_init.sql",
     "20260614000003_transfermarkt_source.sql",
+    "20260614000004_transfers.sql",
   ];
   for (const name of files) {
     const text = readFileSync(join(ROOT, "supabase", "migrations", name), "utf8");
@@ -250,6 +253,58 @@ try {
       `;
     }
 
+    for (const t of transfers) {
+      const tmPlayerId = t.transfermarkt_player_id ?? t.player_url?.match(/\/spieler\/(\d+)/)?.[1] ?? null;
+      const playerId = t.player_id ?? (tmPlayerId ? playerIdByTmId.get(tmPlayerId) : null) ?? null;
+      await tx`
+        insert into public.transfers (
+          id, transfermarkt_transfer_id, transfermarkt_player_id, player_id, player_name,
+          player_url, position, position_group, age, market_value_eur, direction,
+          club_id, club_name, transfermarkt_club_id, counterparty_club_name,
+          counterparty_club_id, counterparty_club_url, fee_eur, fee_text, is_loan,
+          transfer_type, season, season_id, date, source_url, transfermarkt_url,
+          data_source, scraped_at, raw_transfermarkt
+        ) values (
+          ${t.id}, ${n(t.transfermarkt_transfer_id)}, ${n(tmPlayerId)}, ${playerId}, ${t.player_name},
+          ${n(t.player_url)}, ${n(t.position)}, ${n(t.position_group)}, ${num(t.age)},
+          ${num(t.market_value_eur)}, ${n(t.direction)}, ${n(t.club_id)}, ${n(t.club_name)},
+          ${n(t.transfermarkt_club_id)}, ${n(t.counterparty_club_name)}, ${n(t.counterparty_club_id)},
+          ${n(t.counterparty_club_url)}, ${num(t.fee_eur)}, ${n(t.fee_text)}, ${Boolean(t.is_loan)},
+          ${n(t.transfer_type)}, ${n(t.season)}, ${n(t.season_id)}, ${n(t.date)}, ${n(t.source_url)},
+          ${n(t.player_url)}, ${"transfermarkt"}, ${scrapedAt}, ${tx.json(t.raw_transfermarkt ?? {})}
+        )
+        on conflict (id) do update set
+          transfermarkt_transfer_id = excluded.transfermarkt_transfer_id,
+          transfermarkt_player_id = excluded.transfermarkt_player_id,
+          player_id = coalesce(excluded.player_id, public.transfers.player_id),
+          player_name = excluded.player_name,
+          player_url = excluded.player_url,
+          position = excluded.position,
+          position_group = excluded.position_group,
+          age = excluded.age,
+          market_value_eur = excluded.market_value_eur,
+          direction = excluded.direction,
+          club_id = excluded.club_id,
+          club_name = excluded.club_name,
+          transfermarkt_club_id = excluded.transfermarkt_club_id,
+          counterparty_club_name = excluded.counterparty_club_name,
+          counterparty_club_id = excluded.counterparty_club_id,
+          counterparty_club_url = excluded.counterparty_club_url,
+          fee_eur = excluded.fee_eur,
+          fee_text = excluded.fee_text,
+          is_loan = excluded.is_loan,
+          transfer_type = excluded.transfer_type,
+          season = excluded.season,
+          season_id = excluded.season_id,
+          date = excluded.date,
+          source_url = excluded.source_url,
+          transfermarkt_url = excluded.transfermarkt_url,
+          data_source = excluded.data_source,
+          scraped_at = excluded.scraped_at,
+          raw_transfermarkt = excluded.raw_transfermarkt
+      `;
+    }
+
     for (const item of news) {
       await tx`
         insert into public.news (
@@ -278,6 +333,28 @@ try {
         where club_id = any(${importedClubIds})
           and coalesce(data_source, 'synthetic') <> 'transfermarkt'
       `;
+      // Unlink editorial rows that reference synthetic rumors we're about to
+      // prune, so the delete can't violate the transfer_rumors foreign keys
+      // (article_drafts.source_rumor_id / editorial_workflows.rumor_id). The
+      // drafts/workflows themselves are preserved — only the source link drops.
+      await tx`
+        update public.article_drafts set source_rumor_id = null
+        where source_rumor_id in (
+          select id from public.transfer_rumors
+          where current_club_id = any(${importedClubIds})
+            and coalesce(data_source, 'synthetic') <> 'transfermarkt'
+            and drafted_at is null
+        )
+      `;
+      await tx`
+        update public.editorial_workflows set rumor_id = null
+        where rumor_id in (
+          select id from public.transfer_rumors
+          where current_club_id = any(${importedClubIds})
+            and coalesce(data_source, 'synthetic') <> 'transfermarkt'
+            and drafted_at is null
+        )
+      `;
       await tx`
         delete from public.transfer_rumors
         where current_club_id = any(${importedClubIds})
@@ -289,6 +366,13 @@ try {
         where club_id = any(${importedClubIds})
           and coalesce(data_source, 'synthetic') <> 'transfermarkt'
       `;
+      // Transfers are Transfermarkt-only. Prune stale rows for imported clubs
+      // (records that vanished from Transfermarkt since a previous import).
+      await tx`
+        delete from public.transfers
+        where club_id = any(${importedClubIds})
+          and (data_source is distinct from 'transfermarkt' or scraped_at < ${scrapedAt})
+      `;
     }
   });
 
@@ -296,10 +380,11 @@ try {
     select
       (select count(*)::int from public.clubs where data_source='transfermarkt') as clubs,
       (select count(*)::int from public.players where data_source='transfermarkt') as players,
-      (select count(*)::int from public.transfer_rumors where data_source='transfermarkt') as rumors
+      (select count(*)::int from public.transfer_rumors where data_source='transfermarkt') as rumors,
+      (select count(*)::int from public.transfers where data_source='transfermarkt') as transfers
   `;
   console.log(
-    `Import complete. Transfermarkt rows now in DB: clubs=${counts.clubs} players=${counts.players} rumors=${counts.rumors}`,
+    `Import complete. Transfermarkt rows now in DB: clubs=${counts.clubs} players=${counts.players} rumors=${counts.rumors} transfers=${counts.transfers}`,
   );
 } catch (error) {
   console.error("Transfermarkt import failed:", error instanceof Error ? error.message : error);

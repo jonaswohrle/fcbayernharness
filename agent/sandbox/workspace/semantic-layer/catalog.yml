@@ -86,7 +86,7 @@ entities:
     use_for:
       - Transfer-market questions, rumor boards, fee estimates.
     do_not_use_for:
-      - Confirmed transfers (this is rumor data only).
+      - Confirmed/completed transfers (use the transfers entity).
     join_hints:
       - "transfer_rumors.player_id -> players.id"
       - "transfer_rumors.current_club_id -> clubs.id"
@@ -97,9 +97,43 @@ entities:
       - type
       - status
       - source
+      - reporter
     measures:
       - fee_estimate_eur
       - probability_pct
+      - market_value_eur
+
+  - name: transfers
+    grain: one row per completed club-side transfer (arrival or departure)
+    table: public.transfers
+    description: |
+      Confirmed/completed transfers scraped from per-club Transfermarkt transfers pages —
+      arrivals (direction='in') and departures (direction='out'). Each row has the player,
+      the counterparty club, fee in euros, loan flag, transfer_type
+      (permanent | loan | free | end_of_loan | unknown), and season.
+    sample_questions:
+      - Which clubs spent the most on arrivals this season?
+      - List a club's permanent signings and their fees.
+      - Who left on a free transfer or loan?
+      - Net spend per club (arrivals fees minus departures fees).
+    use_for:
+      - Confirmed/completed transfer business, fees paid/received, loans, net spend.
+    do_not_use_for:
+      - Speculative links (use transfer_rumors).
+    join_hints:
+      - "transfers.club_id -> clubs.id"
+      - "transfers.player_id -> players.id (when the player is in a current squad)"
+    dimensions:
+      - player_name
+      - direction
+      - club_name
+      - counterparty_club_name
+      - transfer_type
+      - is_loan
+      - season
+    measures:
+      - fee_eur
+      - market_value_eur
 
   - name: news
     grain: one row per news headline

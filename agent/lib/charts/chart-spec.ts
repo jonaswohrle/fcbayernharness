@@ -1,3 +1,9 @@
+/**
+ * Schema for a single chart the agent can request via `create_chart` and which
+ * the client chart renderer draws. It is intentionally a thin, declarative spec
+ * (type + data rows + key names + formatting hints) so the model never ships
+ * rendering code — only data and intent — and the UI owns the actual drawing.
+ */
 import { z } from "zod";
 
 export const ChartCellValueSchema = z.union([z.string(), z.number(), z.boolean(), z.null()]);
@@ -33,6 +39,11 @@ export const FootballChartSpecSchema = z.object({
 
 export type FootballChartSpec = z.infer<typeof FootballChartSpecSchema>;
 
+/**
+ * Validate a chart spec and fill the few defaults the renderer expects: a
+ * stable, title-derived `id` (used as a React key / dedup handle) and tooltips
+ * on unless explicitly disabled.
+ */
 export function normalizeChartSpec(input: FootballChartSpec): FootballChartSpec {
   const parsed = FootballChartSpecSchema.parse(input);
   return {

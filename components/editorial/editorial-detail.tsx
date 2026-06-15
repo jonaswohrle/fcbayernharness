@@ -1,5 +1,12 @@
 "use client";
 
+/**
+ * The selected-draft detail split on the Editorial Desk: a live internal-persona
+ * agent chat on the left (bound to this draft via `draftId` so its edits target
+ * THIS article) and the editorial canvas on the right. Reuses the same `ChatPane`
+ * as the main Ask page — the desk is just the chat composed for the editorial
+ * surface — with a draggable divider whose width persists to localStorage.
+ */
 import { LayoutDashboardIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import {

@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * The tabbed article surface in the editorial canvas. Switches between Read (the
+ * rendered article via ArtifactPane), Edit (inline human edit), Diff (a revision
+ * against its predecessor) and History (the revision ledger). Owns only the tab
+ * chrome; each tab delegates to its dedicated component.
+ */
 import { useMemo } from "react";
 import { Eye, GitCompare, History, PenLine } from "lucide-react";
 import { ArtifactPane } from "@/components/artifacts/artifact-pane";

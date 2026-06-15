@@ -1,5 +1,14 @@
 "use client";
 
+/**
+ * The json-render catalog + registry: the allowlist of UI components an agent
+ * may compose by name in a declarative JSON spec, paired with the React element
+ * each name maps to. The catalog half (descriptions + zod prop schemas) is the
+ * contract the model targets; the registry half binds those names to the real
+ * Transfermarkt components. New agent-renderable blocks must be registered in
+ * BOTH halves. Currently only the chart path is wired through json-render
+ * (`FootballChartJsonRenderer`); the rest are catalogued for future use.
+ */
 import { defineCatalog } from "@json-render/core";
 import { JSONUIProvider, Renderer, defineRegistry } from "@json-render/react";
 import { schema } from "@json-render/react/schema";

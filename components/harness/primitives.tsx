@@ -1,3 +1,6 @@
+// The /harness "primitives" section: the Vercel AI building blocks (sandbox,
+// gateway, functions, storage, …) the harness is composed from, each tied to a
+// concrete spot in the real agent surface via the harness registry.
 import type { ReactNode } from "react";
 import {
   Activity,

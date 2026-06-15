@@ -1,5 +1,15 @@
 "use client";
 
+/**
+ * Renders the agent's declarative {@link FootballChartSpec} into Recharts with
+ * the Transfermarkt theme. This is the only place that turns a chart spec into
+ * pixels — the agent never ships rendering code, just data + intent.
+ *
+ * Two conventions worth knowing: `type: "bar"` means a horizontal bar layout
+ * (category on the Y axis) while `type: "column"` is the vertical one, matching
+ * common charting vocabulary; and bars are coloured by sign (TM up/down green/
+ * red) when the series contains negatives, so deltas read at a glance.
+ */
 import {
   Area,
   AreaChart,
@@ -28,13 +38,14 @@ import type { FootballChartSpec } from "@/lib/final-answer";
 import { formatCell } from "@/lib/final-answer";
 import { cn } from "@/lib/utils";
 
-// Transfermarkt chart palette.
-const TM_NAVY = "#00193F";
-const TM_BLUE = "#5CA6FF";
-const TM_GRID = "#E4E4E4";
-const TM_AXIS = "#575859";
-const TM_UP = "#008000";
-const TM_DOWN = "#E3000B";
+// Transfermarkt chart palette — kept in sync with the --tm-* design tokens in
+// globals.css (recharts needs literal colors, so these mirror the token values).
+const TM_NAVY = "#00193F"; // --tm-navy
+const TM_BLUE = "#5CA6FF"; // --tm-blue-bright
+const TM_GRID = "#E4E6E8"; // --tm-cell-border
+const TM_AXIS = "#5B5D60"; // --tm-text-muted
+const TM_UP = "#1C7D1C"; // --tm-value-up
+const TM_DOWN = "#D4000A"; // --tm-value-down
 const DEFAULT_COLOR = TM_NAVY;
 const PIE_COLORS = [TM_NAVY, TM_BLUE, "#1D75A3", "#4384A8", "#9CC4E4", "#051455"];
 

@@ -1,3 +1,5 @@
+// The "/infrastructure" narrative: numbered chapters assembled in reading order,
+// all sourced from the canonical copy in `lib/infra-story.ts`.
 import { AppHeader } from "@/components/tm/app-header";
 import { InfraHero } from "@/components/infra/hero";
 import { OutcomesBand } from "@/components/infra/outcomes";
@@ -11,7 +13,7 @@ import { SvelteClosing } from "@/components/infra/svelte-closing";
 import "./infrastructure.css";
 
 export const metadata = {
-  title: "Transfermarkt — infrastructure for the next decade",
+  title: "Football Harness — infrastructure for the next decade",
   description:
     "From self-hosted PHP in Frankfurt to SvelteKit on Vercel: how framework-defined, secure, self-driving infrastructure builds the perfect global setup from Transfermarkt's own code.",
 };

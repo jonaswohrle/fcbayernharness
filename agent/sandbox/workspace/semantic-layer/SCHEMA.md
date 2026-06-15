@@ -21,6 +21,14 @@ All data is in Supabase `public` schema. Use `query_database` — read-only SELE
 `transfermarkt_rumor_id`, `transfermarkt_url`, `linked_club_url`, `source_url`, `data_source`, `scraped_at`,
 `raw_transfermarkt`
 
+## transfers
+Completed/confirmed transfers (arrivals + departures) — distinct from transfer_rumors.
+`id`, `transfermarkt_transfer_id`, `transfermarkt_player_id`, `player_id`, `player_name`, `player_url`,
+`position`, `position_group`, `age`, `market_value_eur`, `direction` ('in'|'out'), `club_id`, `club_name`,
+`transfermarkt_club_id`, `counterparty_club_name`, `counterparty_club_id`, `counterparty_club_url`,
+`fee_eur`, `fee_text`, `is_loan`, `transfer_type`, `season`, `season_id`, `date`, `source_url`,
+`transfermarkt_url`, `data_source`, `scraped_at`, `raw_transfermarkt`
+
 ## news (63 rows)
 `id`, `date`, `category`, `club_id`, `player_id`, `headline`, `summary`, `source`, `source_url`,
 `data_source`, `scraped_at`, `raw_transfermarkt`
@@ -45,7 +53,19 @@ FROM players WHERE age <= 21 ORDER BY market_value_eur DESC LIMIT 10;
 -- Squad value ranking
 SELECT * FROM club_value_ranking;
 
--- Likely departures
+-- Likely departures (rumors)
 SELECT player_name, current_club, linked_club, probability_pct, fee_estimate_eur
 FROM transfer_rumors WHERE type = 'transfer' ORDER BY probability_pct DESC LIMIT 10;
+
+-- Biggest completed signings this season (confirmed transfers)
+SELECT player_name, club_name AS to_club, counterparty_club_name AS from_club, fee_eur
+FROM transfers WHERE direction = 'in' AND fee_eur IS NOT NULL
+ORDER BY fee_eur DESC LIMIT 10;
+
+-- Net spend per club (arrivals fees minus departures fees)
+SELECT club_name,
+       SUM(fee_eur) FILTER (WHERE direction = 'in')  AS spent,
+       SUM(fee_eur) FILTER (WHERE direction = 'out') AS received,
+       SUM(fee_eur) FILTER (WHERE direction = 'in') - SUM(fee_eur) FILTER (WHERE direction = 'out') AS net
+FROM transfers GROUP BY club_name ORDER BY net DESC NULLS LAST;
 ```

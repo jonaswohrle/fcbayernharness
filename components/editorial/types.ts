@@ -1,3 +1,9 @@
+/**
+ * Shared client-side view models for the Editorial Desk. These mirror the JSON
+ * shapes returned by the `/api/editorial/*` routes (drafts list, single-draft
+ * detail, revisions, feedback), so the desk components share one typed contract
+ * with the API rather than re-deriving shapes per component.
+ */
 import type { ArticlePayload } from "@/lib/artifacts";
 import type { EditorialPhase } from "@/lib/editorial";
 

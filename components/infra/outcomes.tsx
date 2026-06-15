@@ -1,3 +1,5 @@
+// The outcomes band on /infrastructure: a compact row of the headline wins
+// (cost, performance, reliability, …) summarizing the payoff before the chapters.
 import { TrendingDown, TrendingUp, PiggyBank, Gauge, Wrench, Rocket, ShieldCheck, ArrowRight } from "lucide-react";
 import { Eyebrow } from "@/components/infra/shared";
 import { OUTCOMES, OUTCOMES_INTRO, type Outcome } from "@/lib/infra-story";

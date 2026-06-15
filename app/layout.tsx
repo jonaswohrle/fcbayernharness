@@ -1,3 +1,8 @@
+/**
+ * Root layout. Loads the Transfermarkt-matching typefaces, wraps the tree in a
+ * single tooltip provider, and pulls in the global Transfermarkt theme tokens
+ * (globals.css). All routes render inside this shell.
+ */
 import type { Metadata } from "next";
 import { Geist_Mono, Source_Sans_3 } from "next/font/google";
 import type { ReactNode } from "react";
@@ -23,7 +28,7 @@ const mono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Transfermarkt — Bundesliga research agent",
+  title: "Football Harness — Bundesliga research agent",
   description:
     "A Bundesliga 2025/26 research agent: a Supabase + filesystem semantic layer, dual answer modes, and savable dashboards in an authentic Transfermarkt interface.",
 };

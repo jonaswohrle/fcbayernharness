@@ -10,6 +10,7 @@
 3. `/workspace/semantic-layer/glossary.yml` — terminology (market value, marquee, U21, …).
 4. `/workspace/semantic-layer/entities/*.yml` — full schema, joins, profiled sample values.
 5. `/workspace/semantic-layer/guides/*.md` — domain playbooks (market values, transfers, positions).
+   - `transfers` = completed/confirmed moves (arrivals + departures, fees, loans). `transfer_rumors` = speculative links. Use the right table.
 6. `/workspace/semantic-layer/SCHEMA.md` — quick SQL reference.
 7. **`query_database`** — the only path to actual rows. Read-only SELECT/WITH.
 

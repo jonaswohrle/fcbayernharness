@@ -1,3 +1,10 @@
+/**
+ * Per-turn persona injection. At the start of every turn we recover the active
+ * persona from the client context and swap in that persona's markdown system
+ * instructions (Fan / Scout / Internal), so one agent presents three distinct
+ * voices and tool policies without separate deployments. The base instructions
+ * are static markdown; this is the only dynamic, persona-specific layer.
+ */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { defineDynamic, defineInstructions } from "eve/instructions";

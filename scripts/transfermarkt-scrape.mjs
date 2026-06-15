@@ -13,14 +13,19 @@ import {
   DEFAULT_USER_AGENT,
   TRANSFERMARKT_BASE,
   TransfermarktClient,
+  clubRumorsUrl,
   parseArgs,
   parseCompetitionClubs,
   parsePlayerProfile,
   parseRumorsPage,
   parseSquadPage,
+  parseTransfersPage,
+  rumorKey,
+  rumorsPageUrl,
   squadUrlFromClub,
   toBool,
   toInt,
+  transfersUrlFromClub,
   writeJson,
 } from "./lib/transfermarkt.mjs";
 
@@ -45,7 +50,10 @@ Options:
   --max-clubs N             Limit clubs for smoke tests
   --profiles                Fetch player profile pages for height/foot/contract details
   --max-profiles N          Limit profile pages; 0 means no limit when --profiles is set
-  --rumors                  Fetch and parse rumors page
+  --rumors                  Fetch and parse league rumors pages (paginated)
+  --max-rumor-pages N       Cap league rumor pages (default: 25; 0 = no cap)
+  --club-rumors             Also scrape per-club rumor pages and merge (de-duped)
+  --transfers               Fetch and parse per-club transfers (arrivals + departures)
   --skip-robots-note        Suppress robots reminder
 `);
   process.exit(0);
@@ -62,6 +70,10 @@ const maxClubs = toInt(args["max-clubs"], 0);
 const includeProfiles = toBool(args.profiles);
 const maxProfiles = toInt(args["max-profiles"], 0);
 const includeRumors = toBool(args.rumors);
+const includeClubRumors = toBool(args["club-rumors"]);
+const includeTransfers = toBool(args.transfers);
+const maxRumorPages = toInt(args["max-rumor-pages"], 25);
+const season = seasonId === "2025" ? "2025/26" : seasonId;
 const scrapedAt = new Date().toISOString();
 
 if (!toBool(args["skip-robots-note"])) {
@@ -111,12 +123,71 @@ for (const club of clubs) {
   players = players.concat(enriched);
 }
 
+// Paginate a rumors listing, merging into `byKey` and stopping when a page adds
+// no new de-duplicated rumors, yields zero rows, or hits the page cap.
+async function scrapeRumorPages(buildUrl, byKey, { contextClub = null, label } = {}) {
+  const pageCap = maxRumorPages > 0 ? maxRumorPages : Infinity;
+  for (let page = 1; page <= pageCap; page++) {
+    const url = buildUrl(page);
+    let html;
+    try {
+      html = await client.fetchText(url);
+    } catch (error) {
+      if (page === 1) console.warn(`  ${label}: failed to fetch ${url}: ${error instanceof Error ? error.message : error}`);
+      break;
+    }
+    sourceUrls.push(url);
+    const pageRumors = parseRumorsPage(html, url, scrapedAt, { contextClub });
+    if (pageRumors.length === 0) break;
+    let added = 0;
+    for (const rumor of pageRumors) {
+      const key = rumorKey(rumor);
+      if (!byKey.has(key)) {
+        byKey.set(key, rumor);
+        added++;
+      }
+    }
+    console.log(`  ${label} page ${page}: ${pageRumors.length} rows (+${added} new, ${byKey.size} total)`);
+    if (added === 0) break;
+  }
+}
+
 let rumors = [];
-if (includeRumors) {
-  console.log(`Scraping rumors: ${rumorsUrl}`);
-  sourceUrls.push(rumorsUrl);
-  const rumorHtml = await client.fetchText(rumorsUrl);
-  rumors = parseRumorsPage(rumorHtml, rumorsUrl, scrapedAt);
+if (includeRumors || includeClubRumors) {
+  const byKey = new Map();
+  if (includeRumors) {
+    console.log(`Scraping league rumors: ${rumorsUrl}`);
+    await scrapeRumorPages((page) => rumorsPageUrl(rumorsUrl, page), byKey, { label: "league rumors" });
+  }
+  if (includeClubRumors) {
+    console.log(`Scraping per-club rumors for ${clubs.length} clubs...`);
+    for (const club of clubs) {
+      await scrapeRumorPages((page) => clubRumorsUrl(club, page), byKey, {
+        contextClub: club,
+        label: `rumors ${club.name}`,
+      });
+    }
+  }
+  rumors = [...byKey.values()];
+  console.log(`Collected ${rumors.length} de-duplicated rumors.`);
+}
+
+let transfers = [];
+if (includeTransfers) {
+  console.log(`Scraping transfers for ${clubs.length} clubs...`);
+  for (const club of clubs) {
+    const transfersUrl = transfersUrlFromClub(club, seasonId);
+    sourceUrls.push(transfersUrl);
+    try {
+      const transfersHtml = await client.fetchText(transfersUrl);
+      const parsed = parseTransfersPage(transfersHtml, club, seasonId, season, transfersUrl, scrapedAt);
+      transfers = transfers.concat(parsed);
+      console.log(`  ${club.name}: ${parsed.length} transfers (${parsed.filter((t) => t.direction === "in").length} in / ${parsed.filter((t) => t.direction === "out").length} out)`);
+    } catch (error) {
+      console.warn(`  ${club.name}: transfers fetch failed: ${error instanceof Error ? error.message : error}`);
+    }
+  }
+  console.log(`Collected ${transfers.length} transfer records.`);
 }
 
 const snapshot = {
@@ -134,11 +205,14 @@ const snapshot = {
       clubs: squadClubs.length,
       players: players.length,
       rumors: rumors.length,
+      transfers: transfers.length,
       profile_pages: profileFetches,
     },
     notes: [
       "HTML is cached by URL; rerun without --refresh to avoid re-requesting pages.",
       "Profile pages are optional because a full Bundesliga run means hundreds of additional requests.",
+      "League rumors are paginated (/page/N) and de-duplicated; --club-rumors adds per-club pages.",
+      "Transfers come from per-club /transfers/.../plus/1 pages (arrivals + departures); Transfermarkt does not expose a transfer date for most rows.",
       "Stats such as appearances/goals are not scraped from Transfermarkt by this script.",
     ],
   },
@@ -146,11 +220,12 @@ const snapshot = {
   clubs: squadClubs,
   players,
   rumors,
+  transfers,
   news: [],
 };
 
 writeJson(outFile, snapshot);
 console.log(`Wrote Transfermarkt snapshot: ${outFile}`);
 console.log(
-  `Done. clubs=${snapshot.meta.counts.clubs} players=${snapshot.meta.counts.players} rumors=${snapshot.meta.counts.rumors} profiles=${snapshot.meta.counts.profile_pages}`,
+  `Done. clubs=${snapshot.meta.counts.clubs} players=${snapshot.meta.counts.players} rumors=${snapshot.meta.counts.rumors} transfers=${snapshot.meta.counts.transfers} profiles=${snapshot.meta.counts.profile_pages}`,
 );
