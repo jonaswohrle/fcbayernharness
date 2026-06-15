@@ -1,3 +1,5 @@
+// Opening hero of the /infrastructure narrative: states the infra thesis and
+// previews the four outcomes (Global, Secure, Fast, Self-driving) the page proves.
 import { ArrowRight, GitCommitHorizontal } from "lucide-react";
 import { Eyebrow } from "@/components/infra/shared";
 import { INFRA_THESIS } from "@/lib/infra-story";

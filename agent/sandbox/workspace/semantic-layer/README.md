@@ -34,4 +34,4 @@ cat /workspace/semantic-layer/entities/players.yml
 
 Then run SQL via `query_database`. Never invent numbers — if the DB is unavailable, say so.
 
-> Dataset: 18 clubs, 502 players, 55 rumors, 63 news items in Supabase. Prefer Transfermarkt-imported rows via `data_source = 'transfermarkt'` when available.
+> Dataset: 18 clubs, 502 players, transfer rumors, completed transfers, and news items in Supabase. Prefer Transfermarkt-imported rows via `data_source = 'transfermarkt'` when available. Run `pnpm semantic:build` against the DB to refresh exact row counts.

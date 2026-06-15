@@ -76,6 +76,12 @@ try {
   const [{ players }] = await sql`select count(*)::int as players from public.players`;
   const [{ rumors }] = await sql`select count(*)::int as rumors from public.transfer_rumors`;
   const [{ news }] = await sql`select count(*)::int as news from public.news`;
+  const transfersTableExists = (
+    await sql`select to_regclass('public.transfers') is not null as ok`
+  )[0].ok;
+  const [{ transfers }] = transfersTableExists
+    ? await sql`select count(*)::int as transfers from public.transfers`
+    : [{ transfers: 0 }];
 
   if (clubs === 0) {
     console.error("Database is empty. Run `node scripts/ingest.mjs` first.");
@@ -184,7 +190,7 @@ entities:
     use_for:
       - Transfer-market questions, rumor boards, fee estimates.
     do_not_use_for:
-      - Confirmed transfers (this is rumor data only).
+      - Confirmed/completed transfers (use the transfers entity).
     join_hints:
       - "transfer_rumors.player_id -> players.id"
       - "transfer_rumors.current_club_id -> clubs.id"
@@ -195,9 +201,43 @@ entities:
       - type
       - status
       - source
+      - reporter
     measures:
       - fee_estimate_eur
       - probability_pct
+      - market_value_eur
+
+  - name: transfers
+    grain: one row per completed club-side transfer (arrival or departure)
+    table: public.transfers
+    description: |
+      ${transfers} confirmed/completed transfers scraped from per-club Transfermarkt
+      transfers pages — arrivals (direction='in') and departures (direction='out').
+      Each row has the player, the counterparty club, fee in euros, loan flag,
+      transfer_type (permanent | loan | free | end_of_loan | unknown), and season.
+    sample_questions:
+      - Which clubs spent the most on arrivals this season?
+      - List Bayern Munich's permanent signings and their fees.
+      - Who left on a free transfer or loan?
+      - Net spend per club (arrivals fees minus departures fees).
+    use_for:
+      - Confirmed/completed transfer business, fees paid/received, loans, net spend.
+    do_not_use_for:
+      - Speculative links (use transfer_rumors).
+    join_hints:
+      - "transfers.club_id -> clubs.id"
+      - "transfers.player_id -> players.id (when the player is in a current squad)"
+    dimensions:
+      - player_name
+      - direction
+      - club_name
+      - counterparty_club_name
+      - transfer_type
+      - is_loan
+      - season
+    measures:
+      - fee_eur
+      - market_value_eur
 
   - name: news
     grain: one row per news headline
@@ -606,6 +646,91 @@ measures:
 `,
   );
 
+  const transferTypes = transfersTableExists
+    ? (await sql`select distinct transfer_type as v from public.transfers where transfer_type is not null order by v`).map((r) => r.v)
+    : ["permanent", "loan", "free", "end_of_loan", "unknown"];
+  const transferDirections = transfersTableExists
+    ? (await sql`select distinct direction as v from public.transfers where direction is not null order by v`).map((r) => r.v)
+    : ["in", "out"];
+
+  writeFileSync(
+    join(SL, "entities", "transfers.yml"),
+    `name: transfers
+type: fact_table
+table: public.transfers
+grain: one row per completed club-side transfer (${transfers} rows)
+description: |
+  Confirmed/completed transfers from per-club Transfermarkt transfers pages.
+  Arrivals (direction='in', counterparty = the club the player left) and departures
+  (direction='out', counterparty = the club the player joined). Fees in euros, loan
+  flag, and transfer_type. Distinct from transfer_rumors (speculative links).
+use_for:
+  - Confirmed transfer business, fees paid/received, loans, net spend per club.
+do_not_use_for:
+  - Speculative links or rumor probability (use transfer_rumors).
+sample_questions:
+  - Biggest signings by fee this season?
+  - Net spend per club (arrivals fees minus departures fees)?
+  - Which players left on a free or a loan?
+joins:
+  - target_entity: clubs
+    relationship: many_to_one
+    join_columns:
+      from: club_id
+      to: id
+  - target_entity: players
+    relationship: many_to_one
+    join_columns:
+      from: player_id
+      to: id
+dimensions:
+  - name: player_name
+    sql: player_name
+    type: string
+  - name: direction
+    sql: direction
+    type: string
+    description: "'in' = arrival, 'out' = departure"
+    profile:
+      sample_values:
+${yamlList(transferDirections, 8)}
+  - name: club_name
+    sql: club_name
+    type: string
+    description: The Bundesliga club this transfer row belongs to
+  - name: counterparty_club_name
+    sql: counterparty_club_name
+    type: string
+    description: Other club (from-club for arrivals, to-club for departures)
+  - name: transfer_type
+    sql: transfer_type
+    type: string
+    description: permanent | loan | free | end_of_loan | unknown
+    profile:
+      sample_values:
+${yamlList(transferTypes, 8)}
+  - name: is_loan
+    sql: is_loan
+    type: boolean
+  - name: season
+    sql: season
+    type: string
+  - name: data_source
+    sql: data_source
+    type: string
+    description: transfermarkt
+measures:
+  - name: fee_eur
+    sql: fee_eur
+    type: sum
+    description: Transfer fee in euros (0 for free transfers, null when undisclosed/loan w/o fee)
+  - name: market_value_eur
+    sql: market_value_eur
+    type: avg
+    description: Player market value at time of transfer (when listed)
+`,
+  );
+
   writeFileSync(
     join(SL, "entities", "news.yml"),
     `name: news
@@ -658,12 +783,27 @@ measures: []
     join(SL, "guides", "transfers.md"),
     `# Transfers & rumors guide
 
-- \`transfer_rumors\` holds rumor rows — not confirmed transfers.
-- Transfermarkt-imported rows have \`data_source = 'transfermarkt'\`, \`source_url\`, \`transfermarkt_url\`, \`scraped_at\`, and raw HTML-derived provenance in \`raw_transfermarkt\`.
+Two distinct tables — do not confuse them:
+
+## transfers (confirmed/completed)
+- \`transfers\` holds **completed** club-side transfer records from per-club Transfermarkt transfers pages.
+- One row per club per move: \`direction = 'in'\` (arrival; \`counterparty_club_name\` = club the player left)
+  or \`direction = 'out'\` (departure; \`counterparty_club_name\` = club the player joined).
+- A single move is recorded on **both** clubs when both are in the dataset (the selling club's 'out'
+  and the buying club's 'in'). De-duplicate across clubs via \`transfermarkt_transfer_id\` if needed.
+- \`fee_eur\`: euros. 0 = free transfer; NULL = undisclosed, loan without a fee, end-of-loan, or "-".
+- \`transfer_type\`: permanent | loan | free | end_of_loan | unknown. \`is_loan\` is a convenience boolean.
+- Transfermarkt does not expose a transfer **date** for most rows; \`date\` is usually NULL (set only for end-of-loan rows).
+- Net spend: \`SUM(fee_eur) FILTER (WHERE direction='in') - SUM(fee_eur) FILTER (WHERE direction='out')\` per club.
+
+## transfer_rumors (speculative)
+- \`transfer_rumors\` holds rumor rows — **not** confirmed transfers.
 - **status**: speculative (<40%), concrete (40-69%), advanced (≥70%) from \`probability_pct\`.
-- **type**: transfer, loan, contract_extension.
-- Join to \`players\` on \`player_id\` for full profile context.
-- Foreign suitors appear as plain-text \`linked_club\` names.
+- **type**: transfer, loan, contract_extension. \`reporter\` names the source when exposed.
+- League rumors are paginated and de-duplicated; coverage is the whole Bundesliga rumor board, not a single page.
+- Join to \`players\` on \`player_id\` for full profile context. Foreign clubs appear as plain-text names.
+
+Both carry Transfermarkt provenance: \`data_source = 'transfermarkt'\`, \`source_url\`, \`scraped_at\`, \`raw_transfermarkt\`.
 `,
   );
 
@@ -732,7 +872,7 @@ cat /workspace/semantic-layer/entities/players.yml
 
 Then run SQL via \`query_database\`. Never invent numbers — if the DB is unavailable, say so.
 
-> Dataset: ${clubs} clubs, ${players} players, ${rumors} rumors, ${news} news items in Supabase. Prefer Transfermarkt-imported rows via \`data_source = 'transfermarkt'\` when available.
+> Dataset: ${clubs} clubs, ${players} players, ${rumors} rumors, ${transfers} transfers, ${news} news items in Supabase. Prefer Transfermarkt-imported rows via \`data_source = 'transfermarkt'\` when available.
 `,
   );
 
@@ -761,6 +901,13 @@ All data is in Supabase \`public\` schema. Use \`query_database\` — read-only 
 \`transfermarkt_rumor_id\`, \`transfermarkt_url\`, \`linked_club_url\`, \`source_url\`, \`data_source\`,
 \`scraped_at\`, \`raw_transfermarkt\`
 
+## transfers (${transfers} rows)
+\`id\`, \`transfermarkt_transfer_id\`, \`transfermarkt_player_id\`, \`player_id\`, \`player_name\`,
+\`player_url\`, \`position\`, \`position_group\`, \`age\`, \`market_value_eur\`, \`direction\` ('in'|'out'),
+\`club_id\`, \`club_name\`, \`transfermarkt_club_id\`, \`counterparty_club_name\`, \`counterparty_club_id\`,
+\`counterparty_club_url\`, \`fee_eur\`, \`fee_text\`, \`is_loan\`, \`transfer_type\`, \`season\`, \`season_id\`,
+\`date\`, \`source_url\`, \`transfermarkt_url\`, \`data_source\`, \`scraped_at\`, \`raw_transfermarkt\`
+
 ## news (${news} rows)
 \`id\`, \`date\`, \`category\`, \`club_id\`, \`player_id\`, \`headline\`, \`summary\`, \`source\`,
 \`source_url\`, \`data_source\`, \`scraped_at\`, \`raw_transfermarkt\`
@@ -782,9 +929,21 @@ FROM players WHERE age <= 21 ORDER BY market_value_eur DESC LIMIT 10;
 -- Squad value ranking
 SELECT * FROM club_value_ranking;
 
--- Likely departures
+-- Likely departures (rumors)
 SELECT player_name, current_club, linked_club, probability_pct, fee_estimate_eur
 FROM transfer_rumors WHERE type = 'transfer' ORDER BY probability_pct DESC LIMIT 10;
+
+-- Biggest completed signings this season (confirmed transfers)
+SELECT player_name, club_name AS to_club, counterparty_club_name AS from_club, fee_eur
+FROM transfers WHERE direction = 'in' AND fee_eur IS NOT NULL
+ORDER BY fee_eur DESC LIMIT 10;
+
+-- Net spend per club (arrivals fees minus departures fees)
+SELECT club_name,
+       SUM(fee_eur) FILTER (WHERE direction = 'in')  AS spent,
+       SUM(fee_eur) FILTER (WHERE direction = 'out') AS received,
+       SUM(fee_eur) FILTER (WHERE direction = 'in') - SUM(fee_eur) FILTER (WHERE direction = 'out') AS net
+FROM transfers GROUP BY club_name ORDER BY net DESC NULLS LAST;
 \`\`\`
 `,
   );
@@ -792,7 +951,7 @@ FROM transfer_rumors WHERE type = 'transfer' ORDER BY probability_pct DESC LIMIT
   // Remove old GLOSSARY.md if we're replacing with glossary.yml
   console.log(`Semantic model written to ${SL}`);
   console.log(`  catalog.yml, metrics.yml, glossary.yml`);
-  console.log(`  entities/ (4 files), guides/ (4 files), README.md, SCHEMA.md`);
+  console.log(`  entities/ (5 files), guides/ (4 files), README.md, SCHEMA.md`);
 } catch (error) {
   console.error("Build failed:", error instanceof Error ? error.message : error);
   process.exitCode = 1;

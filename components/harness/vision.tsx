@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * The convergence section of /harness: the visual argument that the three
+ * personas are not three agents but many surfaces converging on one shared
+ * harness. Persona accents colour-code the audiences across the diagram.
+ */
 import { useState } from "react";
 import { Layers, Users } from "lucide-react";
 import { SectionShell, SectionHeader, SoWhat } from "@/components/harness/shared";

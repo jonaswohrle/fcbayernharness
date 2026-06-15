@@ -1,3 +1,18 @@
+/**
+ * The structured contract for a finalized answer — the single payload shape the
+ * `finalize_answer` tool emits and the web UI (canvas + chat) renders. Keeping
+ * it in one schema means the agent side and the client side can never drift.
+ *
+ * There are two layers on purpose:
+ *  - `FinalAnswerBaseInputSchema` is what the model fills in (optional arrays,
+ *    so it isn't forced to send empty lists); and
+ *  - `FinalAnswerPayloadSchema` is the normalized output, where those arrays
+ *    default to `[]` and `success: true` is stamped, so consumers can render
+ *    without null-checking every field.
+ *
+ * `semanticRefs`/`infra` are demo-only provenance (which YAML/MD files were read
+ * and which infra ran) and are left empty in customer mode.
+ */
 import { z } from "zod";
 import { FootballChartSpecSchema } from "../charts/chart-spec.ts";
 

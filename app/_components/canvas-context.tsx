@@ -1,5 +1,12 @@
 "use client";
 
+/**
+ * Shared state for the canvas pane: the single item currently on screen
+ * (a dashboard or a saved artifact), an optimistic "pending" descriptor for the
+ * in-progress build, and the drawer/fullscreen flags. Everything that opens or
+ * mutates the canvas goes through `useCanvas()` so there is one owner of canvas
+ * state — `agent-chat.tsx` is the only place that decides *what* to show.
+ */
 import {
   createContext,
   useCallback,

@@ -1,3 +1,12 @@
+/**
+ * Single source of truth for the three product personas (Fan / Scout /
+ * Internal). Each definition drives UI copy (label, tagline, suggestion chips)
+ * AND server-side capability: `skills` selects which agent instruction set
+ * loads, and `writeTools` is the allowlist enforced at runtime in the dynamic
+ * tool resolvers (see `agent/lib/persona-context.ts`). Adding a write tool to a
+ * persona therefore means listing it here — the gate reads this list, not the
+ * instructions prose.
+ */
 export type PersonaId = "fan" | "scout" | "internal";
 
 export type PersonaDefinition = {

@@ -1,0 +1,78 @@
+name: transfers
+type: fact_table
+table: public.transfers
+grain: one row per completed club-side transfer
+description: |
+  Confirmed/completed transfers from per-club Transfermarkt transfers pages.
+  Arrivals (direction='in', counterparty = the club the player left) and departures
+  (direction='out', counterparty = the club the player joined). Fees in euros, loan
+  flag, and transfer_type. Distinct from transfer_rumors (speculative links).
+use_for:
+  - Confirmed transfer business, fees paid/received, loans, net spend per club.
+do_not_use_for:
+  - Speculative links or rumor probability (use transfer_rumors).
+sample_questions:
+  - Biggest signings by fee this season?
+  - Net spend per club (arrivals fees minus departures fees)?
+  - Which players left on a free or a loan?
+joins:
+  - target_entity: clubs
+    relationship: many_to_one
+    join_columns:
+      from: club_id
+      to: id
+  - target_entity: players
+    relationship: many_to_one
+    join_columns:
+      from: player_id
+      to: id
+dimensions:
+  - name: player_name
+    sql: player_name
+    type: string
+  - name: direction
+    sql: direction
+    type: string
+    description: "'in' = arrival, 'out' = departure"
+    profile:
+      sample_values:
+        - in
+        - out
+  - name: club_name
+    sql: club_name
+    type: string
+    description: The Bundesliga club this transfer row belongs to
+  - name: counterparty_club_name
+    sql: counterparty_club_name
+    type: string
+    description: Other club (from-club for arrivals, to-club for departures)
+  - name: transfer_type
+    sql: transfer_type
+    type: string
+    description: permanent | loan | free | end_of_loan | unknown
+    profile:
+      sample_values:
+        - permanent
+        - loan
+        - free
+        - end_of_loan
+        - unknown
+  - name: is_loan
+    sql: is_loan
+    type: boolean
+  - name: season
+    sql: season
+    type: string
+  - name: data_source
+    sql: data_source
+    type: string
+    description: transfermarkt
+measures:
+  - name: fee_eur
+    sql: fee_eur
+    type: sum
+    description: Transfer fee in euros (0 for free transfers, null when undisclosed/loan w/o fee)
+  - name: market_value_eur
+    sql: market_value_eur
+    type: avg
+    description: Player market value at time of transfer (when listed)

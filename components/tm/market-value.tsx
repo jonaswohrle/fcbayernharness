@@ -1,3 +1,8 @@
+/**
+ * Transfermarkt market-value primitives: the big bright-blue headline value box
+ * and the inline value cell with an optional up/down trend arrow. The signature
+ * Transfermarkt blue and the link-blue value styling come from the --tm-* tokens.
+ */
 import { cn } from "@/lib/utils";
 
 export type MarketValueTrend = "up" | "down" | "none";

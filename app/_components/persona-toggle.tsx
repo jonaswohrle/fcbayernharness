@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * Switch the active persona (Fan / Scout / Internal). Changing it re-keys the
+ * chat session in `agent-chat.tsx` and is sent to the agent via `clientContext`,
+ * which selects the persona's instructions and write-tool allowlist server-side.
+ */
 import type { PersonaId } from "@/lib/personas";
 import { PERSONA_LIST } from "@/lib/personas";
 import { cn } from "@/lib/utils";

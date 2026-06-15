@@ -1,3 +1,6 @@
+// The "/harness" explainer: a single scrollable narrative assembled from the
+// section components below, all reading from the canonical story in `lib/story.ts`
+// + `lib/harness-registry.ts`. Order here is the reading order of the page.
 import { AppHeader } from "@/components/tm/app-header";
 import { HarnessHero } from "@/components/harness/hero";
 import { ConvergenceVision } from "@/components/harness/vision";
@@ -9,7 +12,7 @@ import { Closing } from "@/components/harness/closing";
 import "./harness.css";
 
 export const metadata = {
-  title: "Transfermarkt — one harness, many agents",
+  title: "Football Harness — one harness, many agents",
   description:
     "How Transfermarkt's research agents are built: many agents converging on one football harness, composed by Eve from Vercel's AI primitives.",
 };

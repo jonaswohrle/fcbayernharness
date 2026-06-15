@@ -1,3 +1,9 @@
+/**
+ * Football-specific answer blocks built on the generic Transfermarkt primitives
+ * (`components/tm/*`): player/club cards, squad table, rumour board and a market
+ * value leaderboard. These are the concrete visuals a finalized answer renders
+ * in the canvas — `AnswerCards` maps the agent's `cards[]` payload to them.
+ */
 import type { AnswerCard } from "@/lib/final-answer";
 import { DataPointGrid } from "@/components/tm/data-point-grid";
 import { MarketValueBox, MarketValueCell } from "@/components/tm/market-value";

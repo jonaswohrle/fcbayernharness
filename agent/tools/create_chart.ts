@@ -1,3 +1,9 @@
+/**
+ * Validates a chart spec for the agent before it lands in `finalize_answer`.
+ * This is purely a schema/normalization gate — it never renders; the client
+ * chart renderer draws the returned spec. Catching a malformed chart here lets
+ * the model fix it mid-turn rather than shipping a broken visual to the canvas.
+ */
 import { defineTool } from "eve/tools";
 import { z } from "zod";
 import { FootballChartSpecSchema, normalizeChartSpec } from "../lib/charts/chart-spec.ts";

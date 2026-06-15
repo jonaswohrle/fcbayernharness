@@ -1,5 +1,18 @@
 "use client";
 
+/**
+ * The chat + canvas workspace — the app's primary surface. `AgentChat` wires the
+ * canvas provider; `AgentWorkspace` lays out the header, thread sidebar, the
+ * resizable chat column and the canvas pane (desktop split, mobile drawer,
+ * fullscreen). `ChatPane` owns the live Eve session.
+ *
+ * The important architectural rule lives here: ChatPane is the SINGLE place that
+ * pushes content to the canvas. It derives the latest dashboard / saved artifact
+ * by scanning the conversation (not by letting child views push on mount), so a
+ * dashboard is shown exactly once whether it's the first turn or a follow-up —
+ * the double-push from per-message views was a flicker source. The same scan
+ * also feeds the canvas's optimistic "pending" skeleton from in-flight tools.
+ */
 import { useEveAgent } from "eve/react";
 import type { EveDynamicToolPart, EveMessage } from "eve/react";
 import { AlertCircleIcon, LayersIcon, LayoutDashboardIcon, LibraryIcon } from "lucide-react";
@@ -38,7 +51,7 @@ import { type AnswerMode, ModeToggle } from "./mode-toggle";
 import { PersonaToggle } from "./persona-toggle";
 import { WorkingPlaceholder } from "./working-indicator";
 
-const AGENT_NAME = "Transfermarkt";
+const AGENT_NAME = "Football Harness";
 const CHAT_WIDTH_KEY = "football0.canvas.chatWidth.v1";
 const CHAT_WIDTH_DEFAULT = 33;
 const CHAT_WIDTH_MIN = 22;

@@ -1,3 +1,5 @@
+// The developer-experience chapter of /infrastructure: how the preview-per-commit
+// workflow (deploys, comments, instant rollbacks) tightens the iteration loop.
 import {
   GitCommitHorizontal,
   Globe,

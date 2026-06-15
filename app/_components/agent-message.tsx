@@ -1,5 +1,14 @@
 "use client";
 
+/**
+ * Renders one assistant/user turn in the chat. Its main job is editorial: it
+ * groups routine tool calls into a single collapsible "activity" trail (so the
+ * chat never becomes a wall of tool JSON), keeps reasoning and human-approval
+ * tools in place, and — crucially — once a `finalize_answer` exists it SUPPRESSES
+ * the assistant's free-text answer parts and the finalize/chart tool echoes,
+ * because the finalized answer and its visuals live in the canvas. Only
+ * prose-only answers (no canvas visuals) keep their text here via FinalAnswerView.
+ */
 import type { EveDynamicToolPart, EveMessage, EveMessagePart } from "eve/react";
 import { CheckCircle2Icon, ChevronDownIcon } from "lucide-react";
 import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
@@ -96,6 +105,11 @@ export function AgentMessage({
   message.parts.forEach((part, index) => {
     if (part.type === "step-start") return;
     if (part.type === "text") {
+      // Once the turn has finalized, the answer lives in the canvas (and, for
+      // prose-only answers, in FinalAnswerView below). The chat itself shows
+      // only the reasoning and the actions, never the full answer prose — so
+      // we drop the assistant's free-text answer parts when a finalize exists.
+      if (finalizePayload && message.role === "assistant") return;
       flushActivity();
       nodes.push({
         kind: "text",

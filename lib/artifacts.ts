@@ -1,3 +1,11 @@
+/**
+ * Canonical schemas for the four saveable artifact kinds — report, article,
+ * watchlist, digest. This is the shared shape contract spanning the whole
+ * lifecycle: the agent write tools author against it, Supabase stores the parsed
+ * payload as `jsonb`, the API validates on the way out, and the canvas/library
+ * render from it. One discriminated union (`ArtifactPayloadSchema`, keyed on
+ * `kind`) lets every consumer narrow safely.
+ */
 import { z } from "zod";
 import {
   CardSchema,

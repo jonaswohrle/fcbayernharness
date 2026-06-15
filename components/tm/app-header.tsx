@@ -29,7 +29,7 @@ const NAV_ITEMS: readonly NavItem[] = [
  */
 export function AppHeader({
   right,
-  brandLabel = "Research Agent",
+  brandLabel = "Football Harness",
 }: {
   readonly right?: ReactNode;
   readonly brandLabel?: string;

@@ -1,5 +1,12 @@
 "use client";
 
+/**
+ * The demo-mode "how this answer was built" panel. Renders the agent-supplied
+ * provenance — Vercel infra pipeline, semantic-layer files read, and the SQL it
+ * ran — beneath a finalized answer. Returns null when there is nothing to show
+ * (e.g. customer mode, where the agent leaves these fields empty), so it only
+ * appears when the agent actually populated provenance.
+ */
 import {
   ArrowRightIcon,
   BookOpenIcon,
